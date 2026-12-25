@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { McpBridge } from "../server/mcp-bridge";
-import type { AgentState, InteractionEvent } from "../src/types/agent";
 import { Chat } from "../src/Chat";
+import { frame, story, respond } from "./demo";
+import { Portrait } from "./Portrait";
 import "./site.css";
 
 const Office = lazy(() => import("../src/office/Office"));
@@ -12,238 +12,301 @@ const commands =
   "git clone -b workflow-studio " +
   repo +
   ".git\ncd claude-agent-visualizer\nnpm ci && npm run build\nnpm run server";
-const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const webgl = !!document.createElement("canvas").getContext("webgl2");
-const tours = [
-  {
-    name: "Office",
-    title: "One room, eight desks.",
-    copy: "Each person represents an agent. Click a desk to see its task, progress, and recent work.",
-  },
-  {
-    name: "Handoff",
-    title: "From code to review.",
-    copy: "Follow the light from MainCoder to Reviewer as a review request changes hands.",
-  },
-  {
-    name: "Chat",
-    title: "Ask at the desk.",
-    copy: "Try a simulated conversation here. Connect a local worker for real replies.",
-  },
-];
+const icons = {
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+  chat: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 1-2zM8 9h9M8 13h5",
+  next: "m9 5 7 7-7 7",
+  previous: "m15 5-7 7 7 7",
+  back: "M20 12H4m7-7-7 7 7 7",
+  arrow: "M4 12h16m-7-7 7 7-7 7",
+  play: "M6 4v16l13-8z",
+  pause: "M8 5v14M16 5v14",
+  close: "m6 6 12 12M6 18 18 6",
+};
+function Icon({ name }: { name: keyof typeof icons }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill={name === "play" ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={name === "pause" ? 4 : 1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={icons[name]} />
+    </svg>
+  );
+}
+function Install({ onOpen }: { onOpen: (open: boolean) => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [feedback, set] = useState("");
+  return (
+    <>
+      <button
+        className="primary"
+        onClick={() => {
+          set("");
+          onOpen(true);
+          ref.current?.showModal();
+        }}
+      >
+        <Icon name="download" />
+        Install locally
+      </button>
+      <dialog onClose={() => onOpen(false)} aria-labelledby="install" ref={ref}>
+        <div className="bar">
+          <h2 id="install">Run DevStage locally</h2>
+          <button
+            className="icon"
+            aria-label="Close"
+            onClick={() => ref.current?.close()}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <p>
+          With Git, Node.js 22 and npm installed, run these commands in a
+          terminal.
+        </p>
+        <pre>{commands}</pre>
+        <button
+          className="primary"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(commands);
+              set("Copied");
+            } catch {
+              set("Select and copy the commands above");
+            }
+          }}
+        >
+          {feedback || "Copy commands"}
+        </button>
+        <p>
+          The server opens the demo office. To chat with Claude, sign in to
+          Claude Code and run <code>npm run chat</code> in a second terminal.
+          This uses your Claude account.
+        </p>
+        <a href={source + "#connect-existing-workers"}>
+          Connect your existing workers
+        </a>
+      </dialog>
+    </>
+  );
+}
 function Site() {
-  const [agents, list] = useState<AgentState[]>([]);
   const [step, go] = useState(0);
-  const [desk, focus] = useState("");
+  const [seat, select] = useState(-1);
   const [stop, pause] = useState(reduce.matches);
-  const [event, signal] = useState<InteractionEvent[]>([]);
-  const [copied, copy] = useState("");
-  const [bridge] = useState(() => new McpBridge());
+  const [hover, point] = useState("");
+  const panel = useRef<HTMLElement>(null);
+  const { list, event, from, to } = useMemo(() => frame(step), [step]);
+  const agent = list[seat];
+  const [install, setInstall] = useState(false);
+  const frozen = stop || !!agent || install;
+  const advance = (delta: number) =>
+    go((s) => (s + delta + story.length) % story.length);
   useEffect(() => {
     const motion = () => pause(reduce.matches);
     reduce.addEventListener("change", motion);
     return () => reduce.removeEventListener("change", motion);
   }, []);
   useEffect(() => {
-    let mounted = true;
-    async function update() {
-      const state = await bridge.poll();
-      if (!mounted) return;
-      list([...state.agents.values()]);
-      if (step === 1)
-        signal([
-          {
-            id: "review",
-            type: "review_request",
-            priority: "physical",
-            sourceAgentId: "agent-002",
-            targetAgentId: "agent-003",
-            timestamp: Date.now(),
-          },
-        ]);
-      else if (!stop && state.interactions.length)
-        signal(state.interactions.slice(0, 1));
-    }
-    update();
-    const t = stop ? undefined : setInterval(update, 1700);
-    return () => {
-      mounted = false;
-      clearInterval(t);
-    };
-  }, [bridge, stop, step]);
-  const selected = agents.find((a) => a.id === desk);
-  function tour(n: number, id = "agent-002") {
-    go(n);
-    focus(n === 2 ? id : "");
-    signal([]);
-  }
-  async function install() {
-    try {
-      await navigator.clipboard.writeText(commands);
-      copy("Copied");
-    } catch {
-      copy("Select the commands below");
-    }
-    setTimeout(() => copy(""), 2500);
+    if (frozen) return;
+    const timer = setTimeout(() => advance(1), 7200);
+    return () => clearTimeout(timer);
+  }, [step, frozen]);
+  function visit(n: number) {
+    point("");
+    select(n);
+    requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+      if (window.innerWidth <= 860) window.scrollTo(0, 0);
+    });
   }
   return (
     <>
       <header>
-        <a className="brand" href="#top">
-          <img src="./mark.svg" width="31" alt="" />
+        <h1>
+          <img src="./mark.svg" width="34" alt="" />
           DevStage
-        </a>
+        </h1>
+        <span>Claude Code agent visualizer</span>
         <nav>
-          <a href="#tour">Tour</a>
-          <a href="#install">Install</a>
-          <a className="git" href={source}>
-            GitHub <span>↗</span>
-          </a>
+          <a href={source}>GitHub</a>
+          <Install onOpen={setInstall} />
         </nav>
       </header>
-      <main id="top">
-        <section className="hero">
-          <div className="intro">
-            <div className="kicker">
-              <i /> Claude Code visualizer
-            </div>
-            <h1>
-              Your agents,
-              <br />
-              <em>at work.</em>
-            </h1>
-            <p>
-              See who’s coding, who’s reviewing, and where work changes hands in
-              a shared 3D office.
-            </p>
-            <div className="actions">
-              <a href="#install">
-                Get started <span>↓</span>
-              </a>
-              <button onClick={() => tour(2)}>
-                Try chat <span>↗</span>
+      <main
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && agent) visit(-1);
+        }}
+      >
+        <section
+          className={"stage" + (agent ? " closeup" : "")}
+          aria-label="Interactive office"
+        >
+          <div className="context">
+            {agent ? (
+              <button onClick={() => visit(-1)}>
+                <Icon name="back" />
+                All desks
               </button>
-            </div>
+            ) : (
+              <>
+                <b>
+                  <span className="wide">Workflow</span>
+                  <span className="compact">Claude Code</span> demo
+                </b>
+                <span>Add password reset</span>
+              </>
+            )}
           </div>
-          <div className={stop ? "stage paused" : "stage"}>
-            <div className="theatre">
-              {webgl && agents.length ? (
-                <Suspense
-                  fallback={
-                    <img
-                      className="fallback"
-                      src="./office.jpeg"
-                      alt="DevStage office"
-                    />
-                  }
-                >
-                  <Office
-                    showcase
-                    list={agents}
-                    selected={desk}
-                    select={(id) => tour(2, id)}
-                    events={event}
-                    matches={() => true}
-                    paused={stop}
-                  />
-                </Suspense>
-              ) : (
-                <img
-                  className="fallback"
-                  src="./office.jpeg"
-                  alt="DevStage office"
-                />
-              )}
-            </div>
-            <div className="sceneBar">
-              <span>
-                <i />
-                {selected
-                  ? selected.name + " · " + selected.status
-                  : step === 1
-                    ? "MainCoder → Reviewer"
-                    : "8 agents · Demo office"}
-              </span>
-              <button
-                aria-label={stop ? "Play animation" : "Pause animation"}
-                onClick={() => pause(!stop)}
+          <div className="theatre">
+            {webgl ? (
+              <Suspense
+                fallback={<span className="loading">Opening the office…</span>}
               >
-                {stop ? "▶" : "Ⅱ"}
-              </button>
-            </div>
+                <Office
+                  showcase
+                  highlighted={hover}
+                  list={list}
+                  selected={agent?.name ?? ""}
+                  select={(id) => visit(list.findIndex((a) => a.name === id))}
+                  events={[event]}
+                  matches={() => true}
+                  paused={frozen}
+                />
+              </Suspense>
+            ) : (
+              <img
+                className="fallback"
+                src="./room.jpeg"
+                alt="DevStage office preview"
+              />
+            )}
           </div>
-          {selected && (
-            <div className="talk">
-              <div className="topline">
-                <select
-                  value={desk}
-                  aria-label="Demo agent"
-                  onChange={(e) => focus(e.target.value)}
+          {!agent && (
+            <div className="playback">
+              <div className="transport">
+                <button
+                  aria-label="Previous handoff"
+                  onClick={() => {
+                    pause(true);
+                    advance(-1);
+                  }}
                 >
-                  {agents.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-                <button onClick={() => tour(0)}>← Office</button>
+                  <Icon name="previous" />
+                </button>
+                <button
+                  className="play"
+                  aria-label={stop ? "Play demo" : "Pause demo"}
+                  onClick={() => pause(!stop)}
+                >
+                  <Icon name={stop ? "play" : "pause"} />
+                </button>
+                <button
+                  aria-label="Next handoff"
+                  onClick={() => {
+                    pause(true);
+                    advance(1);
+                  }}
+                >
+                  <Icon name="next" />
+                </button>
               </div>
-              <p>
-                {selected.taskDescription} · {Math.round(selected.progress)}%
-              </p>
-              <Chat key={desk} simulated agent={selected} />
+              <div className="handoff">
+                <div>
+                  <button onClick={() => visit(from)}>{list[from].name}</button>
+                  <Icon name="arrow" />
+                  <button onClick={() => visit(to)}>{list[to].name}</button>
+                </div>
+                <p>{event.payload}</p>
+              </div>
+              <span className="count">
+                {step + 1} / {story.length}
+              </span>
             </div>
           )}
         </section>
-        <section id="tour">
-          {tours.map((item, n) => (
-            <button
-              key={n}
-              aria-pressed={step === n}
-              onClick={() => {
-                tour(n);
-                document
-                  .querySelector(".hero")
-                  ?.scrollIntoView({ block: "center" });
-              }}
-            >
-              <span>
-                0{n + 1} / {item.name}
-              </span>
-              <h2>{item.title}</h2>
-              <p>{item.copy}</p>
-            </button>
-          ))}
-        </section>
-        <section id="install">
-          <div>
-            <div className="kicker">Quick start</div>
-            <h2>Open your office.</h2>
-            <p>
-              Run the demo locally with Node.js 22 and npm. For a real
-              conversation, sign in to Claude Code and run{" "}
-              <code>npm run chat</code> in another terminal. Claude usage
-              applies.
-            </p>
-            <a href={source + "#office"}>Read the setup guide ↗</a>
-          </div>
-          <div className="terminal">
-            <div className="topline">
-              <span>Terminal</span>
-              <button onClick={install}>{copied || "Copy commands"}</button>
-            </div>
-            <pre>{commands}</pre>
-          </div>
-        </section>
+        <aside
+          ref={panel}
+          tabIndex={-1}
+          aria-label={agent ? "Desk details" : "Agent list"}
+        >
+          {agent ? (
+            <>
+              <div className="bar">
+                <h2>
+                  <Portrait seat={seat} />
+                  {agent.name}
+                </h2>
+                <button
+                  className="icon"
+                  aria-label="Close desk"
+                  onClick={() => visit(-1)}
+                >
+                  <Icon name="close" />
+                </button>
+              </div>
+              <div className="details">
+                <strong>{agent.taskDescription}</strong>
+                <p>{agent.logs[0]}</p>
+              </div>
+              <Chat
+                agent={agent}
+                key={agent.id}
+                simulated
+                answer={(text) => respond(seat, text)}
+              />
+              <div className="switch">
+                <button onClick={() => visit((seat + 7) % 8)}>
+                  <Icon name="previous" />
+                  Previous desk
+                </button>
+                <button onClick={() => visit((seat + 1) % 8)}>
+                  Next desk
+                  <Icon name="next" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="bar">
+                <h2>Agents</h2>
+                <span>8 desks</span>
+              </div>
+              <p className="hint">Select a desk to see its task or chat.</p>
+              <div className="roster">
+                {list.map((a, i) => (
+                  <button
+                    key={a.id}
+                    onClick={() => visit(i)}
+                    onFocus={() => point(a.name)}
+                    onBlur={() => point("")}
+                    onPointerEnter={() => point(a.name)}
+                    onPointerLeave={() => point("")}
+                  >
+                    <Portrait seat={i} />
+                    <span>
+                      <b>{a.name}</b>
+                      <small>{a.taskDescription}</small>
+                    </span>
+                    <span className="action">
+                      <Icon name="chat" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </aside>
       </main>
-      <footer>
-        <a className="brand" href="#top">
-          <img src="./mark.svg" width="24" alt="" />
-          DevStage
-        </a>
-        <a href={repo + "/issues"}>Report an issue ↗</a>
-        <a href="https://github.com/r33hab">r33hab ↗</a>
-      </footer>
     </>
   );
 }

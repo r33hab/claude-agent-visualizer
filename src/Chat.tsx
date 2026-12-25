@@ -36,10 +36,12 @@ export function Chat({
   agent,
   simulated,
   disabled = false,
+  answer,
 }: {
   agent: AgentState;
   simulated: boolean;
   disabled?: boolean;
+  answer?: (text: string) => string;
 }) {
   const url = "/api/inbox/" + encodeURIComponent(agent.id);
   const [entries, show] = useState<Entry[]>(() =>
@@ -91,7 +93,7 @@ export function Chat({
           {
             id: Date.now() + 1,
             from: "agent",
-            text: simulate(agent, text),
+            text: answer ? answer(text) : simulate(agent, text),
             at: Date.now(),
             pending: false,
           },

@@ -167,12 +167,13 @@ function Camera({
   const controls = useRef<Controls>(null!);
   const { size, camera } = useThree();
   const moving = useRef(true);
+  const initial = useRef(true);
   const target = useMemo(
     () =>
       focus < 0
-        ? new T.Vector3(0, 1.19, -0.58)
+        ? new T.Vector3(0, showcase ? 1.56 : 1.19, -0.58)
         : layout(focus, rows).add(new T.Vector3(0, 1.56, 0)),
-    [focus, rows],
+    [focus, rows, showcase],
   );
   const dest = useMemo(
     () =>
@@ -181,7 +182,7 @@ function Camera({
         .add(
           focus < 0
             ? showcase
-              ? new T.Vector3(9, 18, 27)
+              ? new T.Vector3(6.6, 20, 27)
               : new T.Vector3(1.6, 22, 26)
             : new T.Vector3(
                 (focus % 2 === 0 ? 1 : -1) * (screen ? -23 : 4),
@@ -194,18 +195,20 @@ function Camera({
   const fit =
     zoom *
     Math.min(
-      size.width / (focus < 0 ? (showcase ? 21.6 : 18.9) : 5.7),
-      size.height /
-        (focus < 0 ? (showcase ? 13.83 : rows * 3.12 + 5.42) : 4.42),
+      size.width / (focus < 0 ? (showcase ? 21.75 : 18.9) : 5.7),
+      size.height / (focus < 0 ? (showcase ? 14.2 : rows * 3.12 + 5.42) : 4.42),
     );
   useEffect(() => {
     moving.current = true;
   }, [fit, dest, reset]);
   useFrame((_, dt) => {
     if (!moving.current || !controls.current) return;
-    const k = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 1
-      : 1 - Math.exp(-dt * 7);
+    const k =
+      initial.current ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1
+        : 1 - Math.exp(-dt * 7);
+    initial.current = false;
     camera.position.lerp(dest, k);
     controls.current.target.lerp(target, k);
     camera.zoom = T.MathUtils.lerp(camera.zoom, fit, k);
@@ -244,9 +247,11 @@ function Link({
     start.clone().lerp(end, 0.5).setY(5.2),
     end.clone().setY(2.6),
   );
-  useFrame(({ clock }) => {
-    if (!paused)
-      path.getPoint((clock.elapsedTime * 0.59) % 1, dot.current.position);
+  const phase = useRef(0);
+  useFrame((_, dt) => {
+    if (paused) return;
+    phase.current = (phase.current + dt * 0.44) % 1;
+    path.getPoint(phase.current, dot.current.position);
   });
   return (
     <>
@@ -266,6 +271,7 @@ function Link({
 }
 type Props = {
   showcase?: boolean;
+  highlighted?: string;
   list: AgentState[];
   selected: string;
   select: (id: string) => void;
@@ -275,6 +281,7 @@ type Props = {
 };
 export default function Office({
   showcase = false,
+  highlighted,
   list,
   selected,
   select,
@@ -282,6 +289,7 @@ export default function Office({
   events,
   matches,
 }: Props) {
+  const [over, setOver] = useState("");
   const rows = Math.max(2, Math.ceil(list.length / 4));
   const shell = useMemo(() => room(rows), [rows]);
   const view = useMemo(windowView, []);
@@ -300,12 +308,19 @@ export default function Office({
   if (!paused) time.current = Date.now();
   const recent = events.filter(
     (e) =>
-      time.current - e.timestamp < 8500 &&
+      (showcase || time.current - e.timestamp < 8500) &&
       index(e.sourceAgentId) >= 0 &&
       index(e.targetAgentId) >= 0,
   );
+  const labelFor = highlighted || over;
+  const showName = (id: string) =>
+    showcase &&
+    focus < 0 &&
+    (labelFor
+      ? labelFor === id
+      : recent.some((e) => e.sourceAgentId === id || e.targetAgentId === id));
   return (
-    <div className="office">
+    <div className="office" style={{ cursor: over ? "pointer" : undefined }}>
       <Canvas
         orthographic
         shadows="percentage"
@@ -352,12 +367,34 @@ export default function Office({
         {list.map((a, i) => (
           <group
             key={a.id}
+            onPointerOver={
+              showcase
+                ? (e) => {
+                    e.stopPropagation();
+                    setOver(a.id);
+                  }
+                : undefined
+            }
+            onPointerOut={showcase ? () => setOver("") : undefined}
             position={layout(i, rows)}
             onClick={(e) => {
               e.stopPropagation();
-              if (e.delta < 5) select(a.id);
+              if (e.delta < 5) {
+                setOver("");
+                select(a.id);
+              }
             }}
           >
+            {showName(a.id) && (
+              <Html
+                center
+                position={[i % 2 === 0 ? -0.45 : 0.45, 3.85, -0.2]}
+                zIndexRange={[3, 1]}
+                style={{ pointerEvents: "none" }}
+              >
+                <span className="flag">{a.name}</span>
+              </Html>
+            )}
             <Worker a={a} index={i} paused={paused} />
             {!showcase && tags && matches(a) && focus < 0 && (
               <Html center position={[0, 0.8, 1.26]} zIndexRange={[8, 1]}>
