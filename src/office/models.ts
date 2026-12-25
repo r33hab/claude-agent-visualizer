@@ -361,7 +361,7 @@ export function station(i: number, role: string) {
   m.box(a, 1.467, 1.316, 0.362, 0.042, 0.042, 0.417, 0, 0.18);
   return m.finish();
 }
-export function room(rows: number) {
+export function room(rows: number, glass = false) {
   const m = new Model(),
     depth = rows * 4.8 + 2.55,
     back = -depth / 2;
@@ -382,7 +382,10 @@ export function room(rows: number) {
       );
     }
   }
-  m.box("#344361", 0, 2.285, back, 17.8, 4.57, 0.21);
+  const height = glass ? 0.96 : 4.57;
+  m.box("#344361", 0, height / 2, back, 17.8, height, 0.21);
+  if (glass)
+    for (const s of signs) m.box(ink, s * 8.63, 2.72, back, 0.52, 3.54, 0.21);
   m.box(wood, 0, 0.893, back + 0.225, 17.7, 0.154, 0.54);
   for (let j = -4; j <= 4; j++)
     m.box(ink, j * 2.089, 2.723, back + 0.188, 0.078, 3.5, 0.131);
@@ -447,5 +450,140 @@ export function room(rows: number) {
   m.soft(cream, -2.153, 1.575, back + 0.69, 1.591, 0.712, 0.7);
   m.box(ink, -2.153, 1.566, back + 1.032, 1.26, 0.235, 0.066);
   m.box(cream, -2.153, 1.476, back + 1.207, 0.854, 0.033, 0.39);
+  return m.finish();
+}
+
+// Airframe for the public demo. The office sits on a ribbed deck with four ducted fans.
+export function airframe() {
+  const m = new Model();
+  const red = "#ec5324",
+    ivory = "#fff3cd",
+    slate = "#26354d",
+    metal = "#60748b";
+  m.soft(slate, 0, -0.96, 0, 17.6, 1.34, 12.12);
+  m.soft(metal, 0, -1.59, 0, 15.86, 0.47, 10.96);
+  m.soft(slate, 0, -1.92, 0, 13.72, 0.46, 9.32);
+  m.soft(ivory, 0, -0.454, 0, 18.12, 0.72, 12.78);
+  m.soft(red, 0, -0.23, 0, 18.22, 0.24, 12.87);
+  for (let k = -4; k <= 4; k++) {
+    m.soft(metal, k * 1.87, -1.086, 6.01, 1.78, 0.66, 0.16);
+    m.soft(slate, k * 1.87, -1.086, 6.11, 1.51, 0.46, 0.12);
+    for (let j = -3; j < 4; j++)
+      m.box(
+        "#8ca3b8",
+        k * 1.87 + j * 0.18,
+        -1.086,
+        6.2,
+        0.065,
+        0.33,
+        0.04,
+        0,
+        0,
+        -0.32,
+      );
+  }
+  for (const s of signs) {
+    for (let j = 0; j < 4; j++)
+      m.box(
+        slate,
+        s * (6 + j * 0.51),
+        -0.52,
+        6.392,
+        0.24,
+        0.35,
+        0.036,
+        0,
+        0,
+        -0.54,
+      );
+    m.soft(red, 8.41 * s, -0.54, 6.161, 1.154, 0.91, 0.571);
+    m.ball("#fff6ab", s * 8.41, -0.59, 6.42, 0.66, 0.263, 0.21);
+    for (const d of signs) {
+      const x = 11.28 * s,
+        z = d * 4.6;
+      m.soft(slate, 9.33 * s, -0.785, z, 3.4, 0.8, 1.85);
+      for (const offset of signs)
+        m.rod(ivory, [8.7 * s, -0.3, z + 0.79 * offset], [x, -0.24, z], 0.31);
+      m.tube(slate, x, -0.89, z, 3.56, 1.12, 3.56);
+      m.tube(ivory, x, -0.61, z, 3.8, 0.68, 3.8);
+      m.tube(red, x, -0.42, z, 3.89, 0.58, 3.89);
+      m.tube(slate, x, -0.106, z, 3.42, 0.07, 3.42);
+      m.tube(metal, x, -0.062, z, 3.29, 0.03, 3.29);
+      m.tube("#101d34", x, -0.036, z, 3.18, 0.04, 3.18);
+      m.tube(slate, x, -1.54, z, 2.64, 0.36, 2.64);
+      m.tube("#a2f2ff", x, -1.742, z, 2.26, 0.105, 2.26);
+      m.ball(ivory, x, 0.195, z, 0.78, 0.51, 0.78);
+      m.tube(red, x, 0.423, z, 0.324, 0.108, 0.324);
+      for (let j = 0; j < 10; j++) {
+        const a = (Math.PI * j) / 5;
+        m.ball(
+          ivory,
+          x + Math.cos(a) * 1.822,
+          -0.114,
+          z + Math.sin(a) * 1.822,
+          0.115,
+          0.074,
+          0.115,
+        );
+      }
+    }
+    m.rod(slate, [s * 8.7, 1, -5.83], [s * 8.7, 5.64, -5.83], 0.084);
+    m.ball(red, s * 8.7, 5.71, -5.83, 0.24, 0.26, 0.24);
+    for (let j = 0; j < 5; j++)
+      m.tube(
+        j % 2 ? ivory : red,
+        s * 8.7,
+        4.778 + j * 0.17,
+        -5.83,
+        0.104,
+        0.17,
+        0.104,
+      );
+    m.soft(red, s * 5.18, -1.742, 5.45, 0.89, 0.541, 0.585);
+    m.rod(slate, [s * 5.18, -1.89, 5.46], [s * 5.18, -2.283, 5.46], 0.145);
+    m.tube(
+      slate,
+      s * 5.18,
+      -2.38,
+      5.46,
+      0.675,
+      0.377,
+      0.675,
+      0,
+      0,
+      Math.PI / 2,
+    );
+    m.tube(metal, s * 5.18, -2.38, 5.46, 0.37, 0.402, 0.37, 0, 0, Math.PI / 2);
+  }
+  return m.finish();
+}
+export function rotor() {
+  const m = new Model();
+  for (let j = 0; j < 6; j++) {
+    const a = (j * Math.PI) / 3;
+    m.ball(
+      "#a7b8ce",
+      Math.sin(a) * 0.87,
+      0.083,
+      Math.cos(a) * 0.87,
+      0.38,
+      0.11,
+      1.404,
+      0,
+      a,
+      0.17,
+    );
+    m.ball(
+      "#ffbb38",
+      Math.sin(a) * 1.405,
+      0.099,
+      Math.cos(a) * 1.405,
+      0.228,
+      0.1,
+      0.265,
+      0,
+      a,
+    );
+  }
   return m.finish();
 }

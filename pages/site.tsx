@@ -4,6 +4,8 @@ import { Chat } from "../src/Chat";
 import { frame, story, respond } from "./demo";
 import { Portrait } from "./Portrait";
 import "./site.css";
+import { Title, Plane } from "./Flight";
+import "./flight.css";
 
 const Office = lazy(() => import("../src/office/Office"));
 const repo = "https://github.com/r33hab/claude-agent-visualizer";
@@ -100,6 +102,7 @@ function Install({ onOpen }: { onOpen: (open: boolean) => void }) {
   );
 }
 function Site() {
+  const [flying, fly] = useState(true);
   const [step, go] = useState(0);
   const [seat, select] = useState(-1);
   const [stop, pause] = useState(reduce.matches);
@@ -117,62 +120,133 @@ function Site() {
     return () => reduce.removeEventListener("change", motion);
   }, []);
   useEffect(() => {
-    if (frozen) return;
+    if (frozen || flying) return;
     const timer = setTimeout(() => advance(1), 7200);
     return () => clearTimeout(timer);
-  }, [step, frozen]);
+  }, [step, frozen, flying]);
   function visit(n: number) {
+    fly(false);
     point("");
     select(n);
     requestAnimationFrame(() => {
       panel.current?.focus({ preventScroll: true });
+      if (panel.current) panel.current.scrollTop = 0;
       if (window.innerWidth <= 860) window.scrollTo(0, 0);
     });
   }
+  function home() {
+    select(-1);
+    fly(true);
+    point("");
+    go(0);
+    window.scrollTo(0, 0);
+  }
   return (
-    <>
+    <div className={(flying ? "flight" : "inside") + (frozen ? " still" : "")}>
       <header>
         <h1>
-          <img src="./mark.svg" width="34" alt="" />
-          DevStage
+          <button onClick={home} aria-label="DevStage home">
+            <svg
+              viewBox="0 0 66 34"
+              width="56"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M0 3h24l-6 6H5zm8 9h10l4 6h-9zm58-9H42l6 6h13zm-8 9H48l-4 6h9z" />
+              <path
+                d="M33 0 20 13l13 18 13-18zM28 13l5-6 5 6-5 8z"
+                fillRule="evenodd"
+              />
+            </svg>
+            {flying ? "DevStage" : "Back to sky"}
+          </button>
         </h1>
-        <span>Claude Code agent visualizer</span>
+        {!flying && <span>Claude Code agent visualizer</span>}
         <nav>
-          <a href={source}>GitHub</a>
+          <a href={source}>
+            GitHub{" "}
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            >
+              <path d="M3 13 13 3M4 3H13V12" />
+            </svg>
+          </a>
           <Install onOpen={setInstall} />
         </nav>
       </header>
       <main
         onKeyDown={(e) => {
           if (e.key === "Escape" && agent) visit(-1);
+          else if (e.key === "Escape" && !flying) home();
         }}
       >
         <section
           className={"stage" + (agent ? " closeup" : "")}
           aria-label="Interactive office"
         >
-          <div className="context">
-            {agent ? (
-              <button onClick={() => visit(-1)}>
-                <Icon name="back" />
-                All desks
+          {flying && (
+            <>
+              <div className="sky" />
+              <Plane />
+              <Plane reverse />
+              <div className="mast">
+                <Title />
+              </div>
+              <div className="boarding">
+                <p>Watch Claude Code agents work together in 3D.</p>
+                <button className="enter" onClick={() => visit(-1)}>
+                  Enter office <Icon name="arrow" />
+                </button>
+              </div>
+              <button
+                className="suspend"
+                aria-label={stop ? "Play animation" : "Pause animation"}
+                onClick={() => pause(!stop)}
+              >
+                <Icon name={stop ? "play" : "pause"} />
               </button>
-            ) : (
-              <>
-                <b>
-                  <span className="wide">Workflow</span>
-                  <span className="compact">Claude Code</span> demo
-                </b>
-                <span>Add password reset</span>
-              </>
-            )}
-          </div>
+            </>
+          )}
+          {!flying && (
+            <div className="context">
+              {agent ? (
+                <button onClick={() => visit(-1)}>
+                  <Icon name="back" />
+                  All desks
+                </button>
+              ) : (
+                <>
+                  <b>
+                    <span className="wide">Workflow</span>
+                    <span className="compact">Claude Code</span> demo
+                  </b>
+                  <span>Add password reset</span>
+                </>
+              )}
+            </div>
+          )}
           <div className="theatre">
             {webgl ? (
               <Suspense
-                fallback={<span className="loading">Opening the office…</span>}
+                fallback={
+                  flying ? (
+                    <img
+                      className="fallback"
+                      alt="DevStage airborne office"
+                      src="./flight.webp"
+                    />
+                  ) : (
+                    <span className="loading">Opening the office…</span>
+                  )
+                }
               >
                 <Office
+                  flying={flying}
                   showcase
                   highlighted={hover}
                   list={list}
@@ -186,12 +260,12 @@ function Site() {
             ) : (
               <img
                 className="fallback"
-                src="./room.jpeg"
+                src={flying ? "./flight.webp" : "./room.jpeg"}
                 alt="DevStage office preview"
               />
             )}
           </div>
-          {!agent && (
+          {!agent && !flying && (
             <div className="playback">
               <div className="transport">
                 <button
@@ -234,80 +308,84 @@ function Site() {
             </div>
           )}
         </section>
-        <aside
-          ref={panel}
-          tabIndex={-1}
-          aria-label={agent ? "Desk details" : "Agent list"}
-        >
-          {agent ? (
-            <>
-              <div className="bar">
-                <h2>
-                  <Portrait seat={seat} />
-                  {agent.name}
-                </h2>
-                <button
-                  className="icon"
-                  aria-label="Close desk"
-                  onClick={() => visit(-1)}
-                >
-                  <Icon name="close" />
-                </button>
-              </div>
-              <div className="details">
-                <strong>{agent.taskDescription}</strong>
-                <p>{agent.logs[0]}</p>
-              </div>
-              <Chat
-                agent={agent}
-                key={agent.id}
-                simulated
-                answer={(text) => respond(seat, text)}
-              />
-              <div className="switch">
-                <button onClick={() => visit((seat + 7) % 8)}>
-                  <Icon name="previous" />
-                  Previous desk
-                </button>
-                <button onClick={() => visit((seat + 1) % 8)}>
-                  Next desk
-                  <Icon name="next" />
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="bar">
-                <h2>Agents</h2>
-                <span>8 desks</span>
-              </div>
-              <p className="hint">Select a desk to see its task or chat.</p>
-              <div className="roster">
-                {list.map((a, i) => (
+        {!flying && (
+          <aside
+            ref={panel}
+            tabIndex={-1}
+            aria-label={agent ? "Desk details" : "Agent list"}
+          >
+            {agent ? (
+              <>
+                <div className="bar">
+                  <h2>
+                    <Portrait seat={seat} />
+                    {agent.name}
+                  </h2>
                   <button
-                    key={a.id}
-                    onClick={() => visit(i)}
-                    onFocus={() => point(a.name)}
-                    onBlur={() => point("")}
-                    onPointerEnter={() => point(a.name)}
-                    onPointerLeave={() => point("")}
+                    className="icon"
+                    aria-label="Close desk"
+                    onClick={() => visit(-1)}
                   >
-                    <Portrait seat={i} />
-                    <span>
-                      <b>{a.name}</b>
-                      <small>{a.taskDescription}</small>
-                    </span>
-                    <span className="action">
-                      <Icon name="chat" />
-                    </span>
+                    <Icon name="close" />
                   </button>
-                ))}
-              </div>
-            </>
-          )}
-        </aside>
+                </div>
+                <div className="details">
+                  <strong>{agent.taskDescription}</strong>
+                  <p>{agent.logs[0]}</p>
+                </div>
+                <Chat
+                  agent={agent}
+                  key={agent.id}
+                  simulated
+                  answer={(text) => respond(seat, text)}
+                />
+                <div className="switch">
+                  <button onClick={() => visit((seat + 7) % 8)}>
+                    <Icon name="previous" />
+                    Previous desk
+                  </button>
+                  <button onClick={() => visit((seat + 1) % 8)}>
+                    Next desk
+                    <Icon name="next" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bar">
+                  <h2>Agents</h2>
+                  <span>8 desks</span>
+                </div>
+                <p className="hint">Select a desk to see its task or chat.</p>
+                <div className="roster">
+                  {list.map((a, i) => (
+                    <button
+                      key={a.id}
+                      onClick={() => visit(i)}
+                      onFocus={() => point(a.name)}
+                      onBlur={() => point("")}
+                      onPointerMove={(e) => {
+                        if (e.pointerType === "mouse") point(a.name);
+                      }}
+                      onPointerLeave={() => point("")}
+                    >
+                      <Portrait seat={i} />
+                      <span>
+                        <b>{a.name}</b>
+                        <small>{a.taskDescription}</small>
+                      </span>
+                      <span className="action">
+                        <Icon name="chat" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </aside>
+        )}
       </main>
-    </>
+    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(<Site />);

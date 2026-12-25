@@ -1,0 +1,567 @@
+h1 button {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+  font-weight: 730;
+}
+.inside h1 svg {
+  width: 38px;
+}
+.flight {
+  background: #136ddb;
+  color: white;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  height: 100svh;
+  min-height: 500px;
+}
+.flight header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  padding: 0 3.4vw;
+  background: none;
+  border: 0;
+  height: clamp(72px, 10vh, 102px);
+}
+.flight h1 button {
+  letter-spacing: -0.04em;
+  font-size: 21px;
+}
+.flight nav {
+  font-weight: 650;
+  gap: 30px;
+  font-size: 15px;
+}
+.flight nav > .primary {
+  background: white;
+  color: #102f59;
+  border-radius: 30px;
+  padding: 0 21px;
+  height: 44px;
+}
+.flight nav > .primary:hover {
+  background: #fff1bf;
+}
+.flight main,
+.flight .stage {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: none;
+  min-height: 0;
+}
+.sky {
+  position: absolute;
+  inset: -1%;
+  background: url("./sky.webp") center/100% 100% no-repeat;
+  pointer-events: none;
+}
+.flight .mast {
+  position: absolute;
+  top: 9%;
+  height: 22%;
+  left: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.title {
+  width: min(78vw, 113vh);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 9px 14px #14358a32);
+}
+.flight .theatre {
+  position: absolute;
+  inset: 26% 0 14%;
+  margin: 0;
+}
+.flight .office canvas {
+  filter: drop-shadow(0 24px 18px #1237633b);
+}
+.flight .loading {
+  font-weight: 600;
+  color: #113a65;
+}
+.flight .boarding {
+  position: absolute;
+  bottom: 4.4%;
+  width: 100%;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+}
+.boarding p {
+  color: #102d52;
+  font-size: clamp(16px, 1.34vw, 23px);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  text-align: center;
+  text-shadow:
+    0 0 14px #fff,
+    0 1px 6px #fff;
+}
+.enter {
+  font-size: 18px;
+  font-weight: 750;
+  background: #ffcf43;
+  color: #152945;
+  border-radius: 36px;
+  border: 2px solid #172d50;
+  height: 58px;
+  gap: 26px;
+  padding: 0 27px;
+  box-shadow:
+    0 5px #162f55,
+    inset 0 3px 0 #ffe794;
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.enter svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 2.6;
+}
+.enter:hover {
+  transform: translateY(-3px);
+  background: #ffdf61;
+}
+.enter:active {
+  transform: translateY(3px);
+}
+.flight .suspend {
+  position: absolute;
+  bottom: 4%;
+  left: 3.4vw;
+  z-index: 9;
+  background: #123765;
+  color: white;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.flight :focus-visible {
+  outline: 3px solid #122442;
+  box-shadow: 0 0 0 6px white;
+}
+.plane {
+  width: min(22vw, 36vh);
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 9px #07389b3b);
+}
+.left {
+  top: 34%;
+  left: -1%;
+  transform: rotate(-9deg);
+}
+.right {
+  top: 45%;
+  right: -1%;
+  transform: scaleX(-1) rotate(-8deg);
+}
+.flight .fallback {
+  width: 80%;
+  left: 10%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flight .sky {
+    animation: air 28s ease-in-out infinite alternate;
+  }
+  .flight .office {
+    animation: floatOffice 6.6s ease-in-out infinite;
+  }
+  .flight .mast {
+    animation: reveal 0.7s cubic-bezier(0.15, 0.75, 0.25, 1) both;
+  }
+  .flight .plane {
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+  .flight .right {
+    animation-delay: -6s;
+  }
+  .flight.still * {
+    animation-play-state: paused !important;
+  }
+  .inside .stage,
+  .inside aside {
+    animation: reveal 0.52s ease-out;
+  }
+  @keyframes air {
+    to {
+      transform: scale(1.055) translateY(-0.5%);
+    }
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @keyframes floatOffice {
+    50% {
+      translate: 0 -1.3%;
+    }
+  }
+  @keyframes drift {
+    to {
+      translate: 0 -15%;
+      rotate: 3deg;
+    }
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .flight .mast {
+    top: 14%;
+    height: 18%;
+  }
+  .title {
+    width: 91vw;
+  }
+  .flight .theatre {
+    inset: 26% 0 21%;
+  }
+  .flight .boarding {
+    bottom: 11%;
+    gap: 22px;
+  }
+  .sky {
+    background-size: 142% 100%;
+  }
+  .left {
+    top: 31%;
+  }
+  .right {
+    top: 34%;
+  }
+  .boarding p {
+    max-width: 300px;
+    font-size: 18px;
+  }
+}
+@media (max-width: 660px) {
+  .flight header {
+    height: 72px;
+    padding-inline: 18px;
+  }
+  .flight h1 button {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .flight h1 svg {
+    width: 36px;
+  }
+  .flight nav {
+    font-size: 14px;
+    gap: 16px;
+  }
+  .flight nav > .primary {
+    height: 37px;
+    padding: 0 13px;
+  }
+  .flight nav a {
+    gap: 3px;
+  }
+  .flight .suspend {
+    bottom: 18px;
+    left: 18px;
+    width: 36px;
+    height: 36px;
+  }
+  .flight .enter {
+    height: 52px;
+    font-size: 17px;
+  }
+  .flight .theatre {
+    inset: 28% -4% 25%;
+  }
+}
+@media (max-height: 690px) and (min-aspect-ratio: 1/1) {
+  .flight header {
+    height: 58px;
+  }
+  .flight .mast {
+    top: 9%;
+    height: 19%;
+  }
+  .title {
+    width: 92vh;
+  }
+  .flight .theatre {
+    inset: 25% 0 19%;
+  }
+  .flight .boarding {
+    bottom: 4%;
+    gap: 8px;
+  }
+  .flight .enter {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+.inside {
+  --stage: #428ac8;
+  --muted: #506078;
+  --rule: #dce3ec;
+  color: #142e4e;
+}
+.inside .stage {
+  background: url("./sky.webp") center/cover;
+}
+.inside .context,
+.inside .context > span {
+  color: white;
+}
+.inside .context > span:before {
+  border-color: #ffffff9c;
+}
+.inside .context button {
+  color: #163969;
+}
+.inside header {
+  background: #092e78;
+  color: white;
+  border: none;
+}
+.inside header > span {
+  color: #fff;
+  border-color: #ffffff63;
+}
+.inside nav > .primary {
+  background: #ffcf43;
+  color: #112d4e;
+  border-radius: 24px;
+}
+.inside .playback {
+  background: #102e54;
+  color: white;
+  border: 0;
+  min-height: 68px;
+  padding: 10px 20px 10px 14px;
+  border-radius: 15px;
+  align-self: center;
+  margin: 0 auto;
+  width: min(94%, 700px);
+  box-shadow: 0 5px 15px #18396839;
+}
+.inside .stage:not(.closeup) {
+  grid-template-rows: 60px minmax(0, 1fr) 108px;
+}
+.inside .playback p,
+.inside .playback svg,
+.inside .count {
+  color: #e6f2ff;
+}
+.inside .transport .play {
+  background: #ffcf43;
+}
+.inside .transport .play svg {
+  color: #112d4e;
+}
+.inside .transport button:hover {
+  background: #375477;
+}
+.inside .transport .play:hover {
+  background: #ffdc67;
+}
+.inside .flag {
+  background: #fffdf4;
+  color: #132f55;
+}
+.inside .flag:after {
+  background: #fffdf4;
+}
+.inside .roster button:hover,
+.inside .roster button:focus-visible {
+  background: #ebf5ff;
+  box-shadow:
+    10px 0 #ebf5ff,
+    -10px 0 #ebf5ff;
+}
+.inside .portrait {
+  background: #e7effa;
+}
+.inside .chat .bubble.you {
+  background: #fff1bb;
+}
+.inside .chat form button {
+  background: #143461;
+}
+.inside .chat .bubble {
+  background: #eaf2fb;
+}
+.inside aside {
+  border: 0;
+}
+.flight .mast {
+  top: 7.6%;
+}
+.flight .theatre {
+  top: 27%;
+}
+.flight dialog,
+.inside dialog {
+  color: #142e4e;
+  background: white;
+}
+.flight nav dialog a,
+.inside nav dialog a {
+  color: #0f4a9c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inside aside {
+    animation: board 0.58s cubic-bezier(0.16, 0.8, 0.25, 1);
+  }
+  .inside .playback {
+    animation: reveal 0.47s 0.12s ease-out both;
+  }
+  @keyframes board {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+  }
+}
+@media (max-width: 860px) {
+  .inside .stage:not(.closeup) {
+    grid-template-rows: 44px min(66vw, 48vh) 98px;
+  }
+  .inside .playback {
+    padding: 10px 14px 10px 7px;
+    gap: 10px;
+  }
+  .inside h1 button {
+    font-size: 16px;
+  }
+  .inside h1 svg {
+    width: 30px;
+  }
+  .inside nav a {
+    gap: 2px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .flight .mast {
+    top: 13%;
+  }
+  .flight .sky {
+    background-image: url("./portrait.webp");
+    background-size: 100% 100%;
+  }
+  .flight .theatre {
+    inset: 26% 0 27%;
+  }
+  .flight .left {
+    top: 28%;
+  }
+  .flight .right {
+    top: 30%;
+  }
+}
+@media (max-width: 660px) {
+  .flight .theatre {
+    margin: 0;
+  }
+  .flight .plane {
+    width: 29vw;
+  }
+  .flight .boarding {
+    bottom: 12%;
+  }
+}
+@media (max-width: 375px) {
+  .flight header,
+  .inside header {
+    padding: 0 10px;
+  }
+  .flight nav,
+  .inside nav {
+    gap: 10px;
+  }
+  .flight nav > .primary,
+  .inside nav > .primary {
+    padding: 0 9px;
+  }
+  .flight h1 button,
+  .inside h1 button {
+    font-size: 15px;
+  }
+  .flight h1 svg,
+  .inside h1 svg {
+    width: 27px;
+  }
+}
+@media (max-height: 720px) and (min-aspect-ratio: 1/1) {
+  .flight .mast {
+    top: 10%;
+  }
+  .flight .theatre {
+    inset: 29% 0 19%;
+  }
+  .flight .boarding {
+    bottom: 4%;
+  }
+  .flight header {
+    height: 60px;
+  }
+  .flight .title {
+    width: 91vh;
+  }
+}
+.flight .fallback {
+  width: 100%;
+  left: 0;
+  object-fit: contain;
+}
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .inside main {
+    overflow: hidden;
+  }
+  .inside .stage {
+    animation: none;
+  }
+  .inside .office {
+    animation: approach 0.7s cubic-bezier(0.24, 0.68, 0.31, 1);
+  }
+  @keyframes approach {
+    from {
+      transform: translate(12%, 6%) scale(0.76);
+    }
+    to {
+      transform: translate(0, 0) scale(1);
+    }
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 790px) {
+  .flight .mast {
+    height: 18%;
+    top: 10%;
+  }
+  .flight .title {
+    width: min(74vw, 99vh);
+  }
+  .flight .theatre {
+    inset: 29% 0 17%;
+  }
+  .flight .boarding {
+    gap: 10px;
+  }
+}
+@media (max-height: 580px) {
+  .flight .boarding p {
+    font-size: 14px;
+  }
+  .flight .enter {
+    height: 39px;
+  }
+  .flight .mast {
+    top: 12%;
+  }
+  .flight .theatre {
+    inset: 30% 0 19%;
+  }
+}

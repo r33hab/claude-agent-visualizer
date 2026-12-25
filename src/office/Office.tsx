@@ -4,7 +4,7 @@ import { Html, OrbitControls, Line } from "@react-three/drei";
 import * as T from "three";
 import type { OrbitControls as Controls } from "three-stdlib";
 import type { AgentState, InteractionEvent } from "../types/agent";
-import { head, station, hand, room, accents } from "./models";
+import { head, station, hand, room, accents, airframe, rotor } from "./models";
 
 function paint(
   w: number,
@@ -149,7 +149,35 @@ function layout(i: number, rows: number) {
     -rows * 2.4 + 2.48 + Math.floor(i / 4) * 4.8,
   );
 }
+function Aircraft({ paused }: { paused: boolean }) {
+  const hull = useMemo(airframe, []);
+  const blades = useMemo(rotor, []);
+  const fans = useRef<T.Group>(null!);
+  useFrame((_, dt) => {
+    if (paused) return;
+    fans.current.children.forEach(
+      (obj, i) =>
+        (obj.rotation.y += (i % 2 ? 1 : -1) * Math.min(0.05, dt) * 3.4),
+    );
+  });
+  return (
+    <>
+      <Solid g={hull} />
+      <group ref={fans}>
+        {[-1, 1].flatMap((s) =>
+          [-1, 1].map((d) => (
+            <group key={s + "," + d} position={[11.28 * s, 0, d * 4.6]}>
+              <Solid g={blades} />
+            </group>
+          )),
+        )}
+      </group>
+    </>
+  );
+}
 function Camera({
+  flying,
+  paused,
   showcase,
   rows,
   focus,
@@ -157,6 +185,8 @@ function Camera({
   reset,
   screen,
 }: {
+  flying: boolean;
+  paused: boolean;
   showcase: boolean;
   rows: number;
   focus: number;
@@ -171,9 +201,9 @@ function Camera({
   const target = useMemo(
     () =>
       focus < 0
-        ? new T.Vector3(0, showcase ? 1.56 : 1.19, -0.58)
+        ? new T.Vector3(0, flying ? 0.92 : showcase ? 1.56 : 1.19, -0.58)
         : layout(focus, rows).add(new T.Vector3(0, 1.56, 0)),
-    [focus, rows, showcase],
+    [focus, rows, showcase, flying],
   );
   const dest = useMemo(
     () =>
@@ -182,7 +212,9 @@ function Camera({
         .add(
           focus < 0
             ? showcase
-              ? new T.Vector3(6.6, 20, 27)
+              ? flying
+                ? new T.Vector3(7, 15.8, 31)
+                : new T.Vector3(6.6, 20, 27)
               : new T.Vector3(1.6, 22, 26)
             : new T.Vector3(
                 (focus % 2 === 0 ? 1 : -1) * (screen ? -23 : 4),
@@ -190,32 +222,48 @@ function Camera({
                 screen ? 14 : 23,
               ),
         ),
-    [focus, target, screen, showcase],
+    [focus, target, screen, showcase, flying],
   );
   const fit =
     zoom *
     Math.min(
-      size.width / (focus < 0 ? (showcase ? 21.75 : 18.9) : 5.7),
-      size.height / (focus < 0 ? (showcase ? 14.2 : rows * 3.12 + 5.42) : 4.42),
+      size.width /
+        (focus < 0 ? (flying ? 29.8 : showcase ? 21.75 : 18.9) : 5.7),
+      size.height /
+        (focus < 0
+          ? flying
+            ? 16.35
+            : showcase
+              ? 14.2
+              : rows * 3.12 + 5.42
+          : 4.42),
     );
   useEffect(() => {
     moving.current = true;
   }, [fit, dest, reset]);
-  useFrame((_, dt) => {
-    if (!moving.current || !controls.current) return;
+  const aim = useMemo(() => new T.Vector3(), []);
+  const elapsed = useRef(0);
+  useFrame(({ pointer }, dt) => {
+    if ((!moving.current && (!flying || paused)) || !controls.current) return;
+    aim.copy(dest);
+    if (flying && !paused) {
+      elapsed.current += dt;
+      aim.x += Math.sin(elapsed.current * 0.35) * 0.64 + pointer.x * 2.2;
+      aim.y += pointer.y * 1.65;
+    }
     const k =
       initial.current ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? 1
         : 1 - Math.exp(-dt * 7);
     initial.current = false;
-    camera.position.lerp(dest, k);
+    camera.position.lerp(aim, k);
     controls.current.target.lerp(target, k);
     camera.zoom = T.MathUtils.lerp(camera.zoom, fit, k);
     camera.updateProjectionMatrix();
     controls.current.update();
     if (
-      camera.position.distanceTo(dest) < 0.008 &&
+      camera.position.distanceTo(aim) < 0.008 &&
       Math.abs(camera.zoom - fit) < 0.05
     )
       moving.current = false;
@@ -270,6 +318,7 @@ function Link({
   );
 }
 type Props = {
+  flying?: boolean;
   showcase?: boolean;
   highlighted?: string;
   list: AgentState[];
@@ -280,6 +329,7 @@ type Props = {
   matches: (a: AgentState) => boolean;
 };
 export default function Office({
+  flying = false,
   showcase = false,
   highlighted,
   list,
@@ -291,8 +341,9 @@ export default function Office({
 }: Props) {
   const [over, setOver] = useState("");
   const rows = Math.max(2, Math.ceil(list.length / 4));
-  const shell = useMemo(() => room(rows), [rows]);
-  const view = useMemo(windowView, []);
+  const shell = useMemo(() => room(rows, showcase), [rows, showcase]);
+  const view = useMemo(() => (showcase ? null : windowView()), [showcase]);
+  useEffect(() => () => view?.dispose(), [view]);
   const [zoom, setZoom] = useState(1);
   const [reset, refit] = useState(0);
   const [screen, showScreen] = useState(false);
@@ -315,6 +366,7 @@ export default function Office({
   const labelFor = highlighted || over;
   const showName = (id: string) =>
     showcase &&
+    !flying &&
     focus < 0 &&
     (labelFor
       ? labelFor === id
@@ -329,6 +381,8 @@ export default function Office({
         gl={{ antialias: true, toneMapping: T.NoToneMapping }}
       >
         <Camera
+          flying={flying}
+          paused={paused}
           showcase={showcase}
           rows={rows}
           focus={focus}
@@ -337,7 +391,7 @@ export default function Office({
           screen={screen}
         />
         <hemisphereLight
-          intensity={1.87}
+          intensity={flying ? 2.06 : 1.87}
           color="#fff7ef"
           groundColor="#d2b0bd"
         />
@@ -345,7 +399,7 @@ export default function Office({
           castShadow
           position={[-7, 12, -6]}
           color="#ffd39c"
-          intensity={2.18}
+          intensity={flying ? 2.54 : 2.18}
           shadow-mapSize={[2048, 2048]}
           shadow-camera-left={-14}
           shadow-camera-right={14}
@@ -357,12 +411,22 @@ export default function Office({
         <directionalLight
           position={[4, 6, 7]}
           color="#c5ddff"
-          intensity={1.24}
+          intensity={flying ? 1.64 : 1.24}
         />
+        {flying && <Aircraft paused={paused} />}
         <Solid g={shell} />
         <mesh position={[0, 2.723, -rows * 2.4 - 1.122]}>
           <planeGeometry args={[16.78, 3.535]} />
-          <meshBasicMaterial map={view} toneMapped={false} />
+          {showcase ? (
+            <meshBasicMaterial
+              transparent
+              opacity={0.32}
+              color="#dff5ff"
+              depthWrite={false}
+            />
+          ) : (
+            <meshBasicMaterial map={view} toneMapped={false} />
+          )}
         </mesh>
         {list.map((a, i) => (
           <group
@@ -414,7 +478,8 @@ export default function Office({
             )}
           </group>
         ))}
-        {links &&
+        {!flying &&
+          links &&
           focus < 0 &&
           recent
             .slice(0, 2)
