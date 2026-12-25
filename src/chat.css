@@ -1,0 +1,103 @@
+.chat {
+  margin: 18px 0;
+  text-align: left;
+  color: #faf6ef;
+  font: 14px/1.45 system-ui;
+  min-width: 0;
+}
+.chatHeading,
+.chat .bubble small {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.chatHeading span,
+.chat .bubble small {
+  color: #bab8cb;
+  font-size: 11px;
+}
+.chat [role="log"] {
+  max-height: clamp(165px, 31vh, 360px);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.chat .suggest p {
+  font-size: 13px;
+  color: #bcbccc;
+  margin: 6px 0 10px;
+}
+.chat .suggest button {
+  display: block;
+  border: 1px solid #514769;
+  background: #2b243d;
+  border-radius: 15px;
+  padding: 6px 10px;
+  margin-bottom: 5px;
+  color: #e1d4ff;
+  font-size: 12px;
+}
+.chat .bubble {
+  width: fit-content;
+  max-width: 92%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: #282937;
+  border-radius: 13px 13px 13px 3px;
+  margin: 8px 0;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.chat .bubble.you {
+  margin-left: auto;
+  background: #443369;
+  border-radius: 13px 13px 3px;
+}
+.chat .bubble.you small {
+  color: #e1d7fa;
+}
+.chat form {
+  position: relative;
+  margin-top: 10px;
+}
+.chat form textarea {
+  display: block;
+  box-sizing: border-box;
+  padding: 12px 45px 12px 12px;
+  margin: 0;
+  border-radius: 12px;
+  background: #171822;
+  color: white;
+  border: 1px solid #464454;
+  width: 100%;
+  font: 14px/1.4 system-ui;
+  resize: vertical;
+}
+.chat form button {
+  position: absolute;
+  bottom: 9px;
+  right: 8px;
+  width: 31px;
+  height: 31px;
+  background: #d6bbff;
+  border: 0;
+  color: #231531;
+  font: bold 19px system-ui;
+  padding: 0;
+  border-radius: 10px;
+}
+.chat button:disabled {
+  opacity: 0.48;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat .bubble {
+    animation: arrive 0.23s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.2;
+      transform: translateY(4px);
+    }
+  }
+}

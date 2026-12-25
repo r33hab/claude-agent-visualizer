@@ -11,7 +11,10 @@
     "start": "concurrently \"npm run server\" \"npm run dev\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint src/ server/ --ext .ts,.tsx"
+    "lint": "eslint src/ server/ --ext .ts,.tsx",
+    "chat": "tsx server/chat-worker.ts",
+    "pages": "vite build --config vite.pages.ts",
+    "pages:dev": "vite --config vite.pages.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

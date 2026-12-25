@@ -1,0 +1,331 @@
+.studio {
+  height: 100dvh;
+  background: #101119;
+  color: #e8e9f5;
+  display: grid;
+  grid-template: 66px minmax(0, 1fr) / minmax(0, 1fr) 330px;
+  font: 14px system-ui;
+  --border: 1px solid #2a2c39;
+  --muted: #a0a3ba;
+}
+.studio :is(header, .row, .toolbar, footer, strong, .counts) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.studio header {
+  grid-column: 1/-1;
+  border-bottom: var(--border);
+  padding: 0 24px;
+}
+.studio strong {
+  font-size: 21px;
+  letter-spacing: -0.8px;
+  gap: 9px;
+}
+.studio .spacer {
+  flex: 1;
+}
+.studio :is(small, .connection, footer, .counts) {
+  font-size: 12px;
+  color: var(--muted);
+}
+.studio .badge {
+  background: #29233f;
+  color: #c1adff;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.studio :is(button, a, input, textarea) {
+  border: 1px solid #343747;
+  background: #1b1d29;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.studio :is(button, a):hover {
+  border-color: #ae91ff;
+  color: white;
+}
+.studio :disabled {
+  opacity: 0.55;
+}
+.studio input {
+  width: 160px;
+  background: #101119;
+}
+.studio .workspace {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #0c0d15;
+}
+.studio .toolbar,
+.studio footer {
+  padding: 15px 22px;
+}
+.studio footer {
+  gap: 8px;
+  border-top: var(--border);
+}
+.studio footer span:first-child {
+  margin-right: 12px;
+}
+.studio :is(h1, h2) {
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.studio .viewport {
+  overflow: auto;
+  background:
+    radial-gradient(#292937 1px, transparent 1px) 0 0/22px 22px,
+    radial-gradient(ellipse, #1c1931, transparent 70%);
+}
+.studio .map {
+  position: relative;
+}
+.studio .links {
+  position: absolute;
+  inset: 0;
+}
+.studio .node {
+  position: absolute;
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 176px;
+}
+.studio .bot {
+  width: 84px;
+  margin: auto;
+  filter: drop-shadow(0 6px 10px #03040a);
+}
+.studio .coordinator .bot {
+  width: 103px;
+  filter: drop-shadow(0 0 20px #956fff66);
+}
+.studio .plate {
+  display: block;
+  background: #191b28;
+  border: 1px solid #36394d;
+  box-shadow: 0 6px 15px #07091166;
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+.studio .plate :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio .plate b {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.studio .node:is(:hover, [aria-pressed="true"]) .plate {
+  border-color: #bc9fff;
+  box-shadow: 0 0 0 3px #a883ff26;
+}
+.studio i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 7px;
+  background: #8789a2;
+  vertical-align: 2px;
+}
+.studio :is(i, .meter span).active {
+  background: #53deb1;
+}
+.studio :is(i, .meter span).error {
+  background: #ff7089;
+}
+.studio :is(i, .meter span).complete {
+  background: #84adff;
+}
+.studio .meter,
+.studio .meter span {
+  display: block;
+  height: 3px;
+  background: #343647;
+  border-radius: 5px;
+  margin-top: 9px;
+}
+.studio .meter span {
+  background: #a58ffc;
+  transition: width 0.4s;
+}
+.studio aside {
+  overflow: auto;
+  border-left: var(--border);
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.studio .row,
+.studio .counts {
+  justify-content: space-between;
+}
+.studio .counts,
+.studio article {
+  margin: 22px 0;
+}
+.studio .event {
+  border-top: var(--border);
+  padding: 16px 0;
+  color: #a19cba;
+  font-size: 13px;
+}
+.studio .event button {
+  background: none;
+  padding: 0;
+  border: none;
+  color: #ddddeb;
+  margin-top: 6px;
+}
+.studio .event button:hover {
+  color: #bc9fff;
+  text-decoration: underline;
+}
+.studio .event b {
+  text-transform: capitalize;
+  color: #beabff;
+  font-weight: 550;
+}
+.studio .event small {
+  font: 11px monospace;
+}
+.studio p,
+.studio pre {
+  white-space: pre-wrap;
+  margin: 14px 0;
+  color: #acafc7;
+  line-height: 1.5;
+}
+.studio pre {
+  font-size: 12px;
+}
+.studio details {
+  margin: 16px 0;
+  cursor: pointer;
+}
+.studio textarea {
+  width: 100%;
+  margin: 16px 0 6px;
+}
+.studio form button {
+  background: #7555db;
+}
+.studio .empty {
+  position: absolute;
+  top: 45%;
+  width: 100%;
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio .active .float {
+    animation: hoverbot 3s ease-in-out infinite alternate;
+  }
+  @keyframes hoverbot {
+    to {
+      transform: translateY(-3px);
+    }
+  }
+}
+@media (max-width: 950px) {
+  .studio {
+    grid-template: 56px 58dvh minmax(0, 1fr) / 100%;
+  }
+  .studio aside {
+    border-top: var(--border);
+    padding: 14px;
+  }
+  .studio .toolbar,
+  .studio header,
+  .studio footer {
+    padding: 8px;
+    gap: 6px;
+  }
+  .studio .toolbar small,
+  .studio .badge {
+    display: none;
+  }
+  .studio input {
+    width: 110px;
+  }
+  .studio :is(h1, strong) {
+    font-size: 15px;
+  }
+  .studio :is(button, a) {
+    padding: 7px;
+  }
+  .studio footer {
+    font-size: 10px;
+  }
+}
+.officeMode .workspace {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+}
+.office {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #463947, #181721 76%);
+  cursor: grab;
+}
+.office:active {
+  cursor: grabbing;
+}
+.office nav,
+.office .waiting {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  z-index: 10;
+  white-space: nowrap;
+}
+.office .waiting {
+  bottom: 50%;
+  background: #121423;
+  padding: 10px;
+}
+.office nav button {
+  background: #141422ed;
+  font-weight: 600;
+}
+.office nav [aria-pressed="true"] {
+  color: #ffda9f;
+}
+.office .deskTag {
+  background: #151522eb;
+  padding: 5px 8px;
+  width: clamp(110px, 12vw, 196px);
+  border-bottom-width: 3px;
+  font-size: 12px;
+  box-shadow: 0 3px 9px #120d1e55;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.office .deskTag small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #d7dae4;
+  font-size: 11px;
+}
+@media (max-width: 700px) {
+  .office .deskTag {
+    width: 80px;
+    font-size: 10px;
+  }
+  .office .deskTag small {
+    display: none;
+  }
+}

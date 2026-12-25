@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { lazy, Suspense } from 'react';
+import { Studio } from './Studio';
+const Stage=lazy(()=>import('./App').then(m=>({default:m.App})));
 import './index.css';
 
 function detectWebGL(): { supported: boolean; message: string } {
@@ -84,10 +86,11 @@ function WebGLFallback({ message }: { message: string }) {
   );
 }
 
-const webgl = detectWebGL();
+const stage=location.search==='?stage';
+const webgl = stage && detectWebGL();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {webgl.supported ? <App /> : <WebGLFallback message={webgl.message} />}
+    {!webgl ? <Studio/> : webgl.supported ? <Suspense fallback={null}><Stage /></Suspense> : <WebGLFallback message={webgl.message} />}
   </StrictMode>,
 );

@@ -11,8 +11,9 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      '/api': 'http://127.0.0.1:3847',
       '/ws': {
-        target: 'ws://localhost:3847',
+        target: 'ws://127.0.0.1:3847',
         ws: true,
       },
     },

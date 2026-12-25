@@ -1,3 +1,5 @@
+import { registerChat, Conversation } from './chat.js';
+import { InteractionHistory } from './history.js';
 import express from 'express';
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -15,6 +17,10 @@ const PREFERRED_PORT = 3847;
 const POLL_INTERVAL_MS = 1500;
 const MAX_PUSHED_AGENTS = 100;
 const MAX_INTERACTIONS = 30;
+const interactionTypes = new Set<InteractionEvent['type']>([
+  'task_handoff','review_request','review_complete','coordinator_delegation',
+  'error_escalation','status_update','memory_sharing','coordination_sync','heartbeat'
+]);
 const AGENT_ID_PATTERN = /^[a-zA-Z0-9_.-]+$/;
 const AGENT_TTL_MS = 5000; // Time before completed/errored agents are removed
 const AGENT_EXIT_DELAY_MS = 3000; // Delay before transitioning to 'terminated'
@@ -24,6 +30,15 @@ const mode = process.argv.includes('--live') ? 'live'
   : 'mock';
 
 // ─── Push-based agent registry ──────────────────────────────────────
+const history = new InteractionHistory();
+function workflowMetadata(events: InteractionEvent[]) {
+  return {
+    mode,
+    history: history.update(events),
+    inbox: Object.fromEntries([...pushedAgents.keys()].map(id => [id, inboxes.get(id)?.pending.length ?? 0])),
+  };
+}
+const inboxes = new Map<string,Conversation>();
 const pushedAgents = new Map<string, AgentState>();
 const agentStartTimes = new Map<string, number>();
 const agentRemovalTimers = new Map<string, NodeJS.Timeout>();
@@ -43,6 +58,7 @@ function scheduleAgentRemoval(id: string): void {
     }
     // After remaining time, remove entirely
     setTimeout(() => {
+      inboxes.delete(id);
       pushedAgents.delete(id);
       agentStartTimes.delete(id);
       agentRemovalTimers.delete(id);
@@ -94,6 +110,7 @@ function serializePushOnly(): string {
   const activeInteractions = pushedInteractions.filter(i => i.timestamp > cutoff);
 
   return JSON.stringify({
+    ...workflowMetadata(activeInteractions),
     agents,
     interactions: activeInteractions,
     swarm: buildSwarmState(),
@@ -125,6 +142,7 @@ function serializeMerged(bridgeState: Awaited<ReturnType<McpBridge['poll']>>): s
   const errorCount = allAgents.filter(a => a.status === 'error').length;
 
   return JSON.stringify({
+    ...workflowMetadata(interactions),
     agents,
     interactions,
     swarm: {
@@ -189,32 +207,7 @@ async function main(): Promise<void> {
     console.log('[server] PUSH mode — agents via REST API only');
   }
 
-  // ─── Auto-seed demo agents if no bridge and no pushed agents ──────
-  if (!bridge && pushedAgents.size === 0) {
-    const seeds = [
-      { id: 'demo-coder', name: 'MainCoder', type: 'coder', task: 'Implementing feature module' },
-      { id: 'demo-reviewer', name: 'CodeReviewer', type: 'reviewer', task: 'Reviewing pull request' },
-      { id: 'demo-security', name: 'SecAuditor', type: 'security-auditor', task: 'Scanning for vulnerabilities' },
-      { id: 'demo-coordinator', name: 'SwarmCoord', type: 'coordinator', task: 'Orchestrating sprint tasks' },
-      { id: 'demo-tester', name: 'IntegTester', type: 'tester', task: 'Running integration tests' },
-      { id: 'demo-researcher', name: 'DocResearcher', type: 'researcher', task: 'Gathering API documentation' },
-    ];
-    const now = Date.now();
-    for (const s of seeds) {
-      pushedAgents.set(s.id, {
-        id: s.id, name: s.name, type: s.type,
-        category: categorizeAgent(s.type),
-        status: 'active', progress: Math.floor(Math.random() * 80) + 10,
-        taskDescription: s.task, elapsedMs: 0,
-        logs: [`[${new Date().toLocaleTimeString()}] Agent started`],
-        dependencies: [], dependents: [],
-      });
-      agentStartTimes.set(s.id, now - Math.floor(Math.random() * 60000));
-    }
-    console.log(`[server] Seeded ${seeds.length} demo agents.`);
-  }
-
-  // ─── REST API ─────────────────────────────────────────────────────
+  registerChat(app,pushedAgents,inboxes);
 
   app.post('/api/agent', (req, res) => {
     const { id, name, type, status, progress, task, log, logs, dependencies, dependents } = req.body;
@@ -289,6 +282,7 @@ async function main(): Promise<void> {
     const { id } = req.params;
     if (pushedAgents.has(id)) {
       cancelAgentRemoval(id);
+      inboxes.delete(id);
       pushedAgents.delete(id);
       agentStartTimes.delete(id);
       res.json({ ok: true });
@@ -305,7 +299,8 @@ async function main(): Promise<void> {
     if (pushedInteractions.length >= MAX_INTERACTIONS) pushedInteractions.shift();
     pushedInteractions.push({
       id: `push_${interactionIdCounter++}`,
-      type: type || 'task_handoff',
+      type: interactionTypes.has(type) ? type : 'task_handoff',
+      payload: typeof req.body.payload === 'string' ? req.body.payload.slice(0,1000) : undefined,
       priority: 'physical',
       sourceAgentId: String(sourceAgentId),
       targetAgentId: String(targetAgentId),
@@ -318,6 +313,8 @@ async function main(): Promise<void> {
 
   app.delete('/api/agents', (_req, res) => {
     for (const id of agentRemovalTimers.keys()) cancelAgentRemoval(id);
+    history.clear();
+    inboxes.clear();
     pushedAgents.clear();
     agentStartTimes.clear();
     pushedInteractions.length = 0;
@@ -350,13 +347,13 @@ async function main(): Promise<void> {
   });
   app.get('/{*splat}', (_req, res) => res.sendFile(join(distPath, 'index.html')));
 
-  httpServer.listen(port, () => {
+  httpServer.listen(port, '127.0.0.1', () => {
     console.log('');
     console.log(`  DevStage: http://localhost:${port}`);
     console.log(`  Mode: ${mode.toUpperCase()}`);
     console.log(`  API:  POST http://localhost:${port}/api/agent`);
     console.log('');
-    open(`http://localhost:${port}`).catch(() => {});
+    if (!process.argv.includes("--no-open")) open(`http://localhost:${port}`).catch(() => {});
   });
 
   const shutdown = () => {

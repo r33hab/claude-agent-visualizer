@@ -11,7 +11,48 @@
 
 ---
 
-## What Is This?
+[Try the interactive office and simulated chat on GitHub Pages](https://r33hab.github.io/claude-agent-visualizer/)
+
+## Office
+
+![DevStage office overview](docs/office.jpeg)
+
+The default view is an orbitable 3D office. Drag to rotate, right-drag to pan and scroll to zoom. Click a person or task label to move in, then choose **Screen view** to look over their shoulder. **Fit** returns to the room. Use **Tasks** and **Handoffs** to hide overlays. Gold pulses move from sender to recipient for the two most recent interactions. The desk monitors display reported tasks, recent logs, status and progress. They do not capture worker desktops.
+
+## Workflow map
+
+The optional map shows registered dependencies as dashed arrows and interactions from the last 12 seconds as moving pulses. Select a robot or a name in Activity to inspect tasks, progress, dependencies and logs. Pause freezes your view while workers keep running. The server retains the latest 150 non-heartbeat events in memory. The original stage is still available at `/?stage`.
+
+Run `npm ci && npm run build && npm run server` for the demo. For real workers use `npm run server -- --push` after building. The server listens on IPv4 loopback and has no authentication. Use a trusted local machine.
+
+### Chat at a desk
+
+Click a person and send a message in the inspector. Enter sends and Shift+Enter adds a line. Demo desks use canned responses based on simulated state. Agents discovered through the read-only daemon bridge need a worker integration for two-way chat.
+
+To start a dedicated Claude Code chat agent, sign in to the Claude CLI and run the following in a second terminal while the server is running.
+
+```sh
+npm run chat -- Ada reviewer
+```
+
+Click Ada to start a conversation. This creates a separate Claude session with built-in tools disabled. Each message invokes the local Claude Code CLI using your account and may incur usage charges. Replies resume this desk's session. A new worker process starts a new session. Set `DEVSTAGE_PORT` if your server uses another port. Ctrl+C removes the desk. Only run workers on a trusted machine. Local processes can send messages.
+
+### Connect existing workers
+
+Register an agent with `POST /api/agent`. Poll its inbox between steps and post the worker's actual reply back to the same ID. Treat user messages as input and never execute them as shell commands.
+
+```sh
+curl -X POST http://127.0.0.1:3847/api/inbox/my-worker/receive
+curl -X POST http://127.0.0.1:3847/api/inbox/my-worker/reply -H 'Content-Type: application/json' -d '{"message":"The integration tests passed."}'
+```
+
+Pickup drains the `messages` array in order and marks those messages as picked up. The worker is responsible for processing them. `GET /api/inbox/:id` returns up to 80 recent messages. A desk holds up to 20 pending messages of 1,000 characters each. Replies can be up to 8,000 characters within the 16 KB request limit. DevStage stores chats in memory until the agent is removed or the server stops. The Claude CLI manages its own session history.
+
+### GitHub Pages
+
+Run `npm run pages:dev` to preview the public tour or `npm run pages` to build the static files in `pages-dist/`. Publish the contents to the root of `gh-pages`. The public tour uses local demo data in the browser and never connects to your DevStage server.
+
+## Original 3D stage
 
 Every time Claude Code spawns subagents to work on your project, DevStage puts them on stage. Each agent gets a desk, a chair, tools of their trade, and a role to play. You watch them type, review, gesture at whiteboards, and hand off work to each other — all in real time.
 
@@ -62,7 +103,7 @@ When they finish? They take a bow and walk off stage.
 ## Quick Start
 
 ```bash
-git clone https://github.com/r33hAB/claude-agent-visualizer.git devstage
+git clone -b workflow-studio https://github.com/r33hAB/claude-agent-visualizer.git devstage
 cd devstage
 npm install
 npm run build
